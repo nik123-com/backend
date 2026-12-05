@@ -398,36 +398,63 @@ function analyzeQueryIntent(query, conversationHistory = []) {
 }
 
 // -------------------------------------------------------------
-// 4. Multi-Turn Context Resolver
+// 4. Text Normalization & Multi-Turn Context Resolver
 // -------------------------------------------------------------
+function normalizeSearchText(str = "") {
+  return String(str)
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^\w\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function escapeRegex(str = "") {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function resolveMultiTurnContext(query, history = []) {
   const lower = query.toLowerCase().trim();
   let contextualCategory = null;
   let contextualBudget = null;
 
   if (Array.isArray(history) && history.length > 0) {
-    // Traverse backwards through conversation history to discover active product context
-    for (let i = history.length - 1; i >= 0; i--) {
-      const msg = history[i];
-      const text = (msg.text || "").toLowerCase();
+    // Prefer user messages so bot welcome/category-list messages don't pollute context
+    const userMessages = history.filter((m) => m && m.sender === "user");
+    const searchPool = userMessages.length > 0 ? userMessages : history;
 
-      // Check category terms
-      const candidateCategories = [
-        "bulb", "led", "electronic", "electronics", "rice", "atta", "dal", "oil",
-        "snack", "snacks", "biscuit", "biscuits", "dairy", "milk", "tea", "coffee",
-        "juice", "drink", "fruit", "vegetable", "chicken", "meat", "fish", "cleaning",
-        "soap", "shampoo", "personal care", "office", "home"
-      ];
+    const candidateCategories = [
+      "atta rice and dal", "dairy bread and eggs", "bakery and biscuits",
+      "breakfast and instant food", "chicken meat and fish", "cold drink and juices",
+      "fruits and vegetables", "home and office", "masala oil and more",
+      "organic and healthy living", "snacks and munchies", "tea coffee and health drink",
+      "pharma and wellness", "sauces and spreads", "baby care products",
+      "cleaning essentials", "personal care", "pet care", "sweet tooth", "paan corner",
+      "bulb", "led", "electronics", "electronic", "rice", "atta", "dal", "oil",
+      "snack", "snacks", "biscuit", "biscuits", "dairy", "milk", "tea", "coffee",
+      "juice", "drink", "fruit", "vegetable", "chicken", "meat", "fish", "cleaning",
+      "soap", "shampoo", "office", "home"
+    ];
+
+    // Traverse backwards through conversation history to discover active product context
+    for (let i = searchPool.length - 1; i >= 0; i--) {
+      const msg = searchPool[i];
+      const rawText = (msg.text || "").toLowerCase();
+      // Skip bot capability list messages if any
+      if (rawText.includes("discover products in our real store categories")) continue;
+
+      const normText = normalizeSearchText(rawText);
 
       for (const cat of candidateCategories) {
-        if (text.includes(cat) && !contextualCategory) {
+        const rx = new RegExp(`\\b${escapeRegex(cat)}\\b`, "i");
+        if (rx.test(normText) && !contextualCategory) {
           contextualCategory = cat;
           break;
         }
       }
 
       // Check price mentioned previously
-      const priceMatch = text.match(/(?:under|below|less than|rs\.?|₹)\s*(\d+)/i);
+      const priceMatch = rawText.match(/(?:under|below|less than|rs\.?|₹)\s*(\d+)/i);
       if (priceMatch && priceMatch[1] && !contextualBudget) {
         contextualBudget = Number(priceMatch[1]);
       }
@@ -508,87 +535,213 @@ async function retrieveVerifiedProducts(query, {
     }
   }
 
-  // Parse price constraints
-  if (maxPrice === null) {
-    const priceUnderMatch = lowerQuery.match(/(?:under|below|less than|within|cheaper than)\s*(?:rs\.?|₹)?\s*(\d+)/i);
-    if (priceUnderMatch && priceUnderMatch[1]) {
+  // Parse price constraints and strip price phrase so numbers/words like "and" don't confuse matching
+  let queryWithoutPrice = lowerQuery;
+  const priceUnderRegex = /(?:under|below|less than|within|cheaper than)\s*(?:rs\.?|₹)?\s*(\d+)/i;
+  const priceBetweenRegex = /(?:between)\s*(?:rs\.?|₹)?\s*(\d+)\s*(?:and|to|-)\s*(?:rs\.?|₹)?\s*(\d+)/i;
+
+  const priceUnderMatch = lowerQuery.match(priceUnderRegex);
+  if (priceUnderMatch) {
+    if (maxPrice === null && priceUnderMatch[1]) {
       maxPrice = Number(priceUnderMatch[1]);
     }
-    const priceBetweenMatch = lowerQuery.match(/(?:between)\s*(?:rs\.?|₹)?\s*(\d+)\s*(?:and|to|-)\s*(?:rs\.?|₹)?\s*(\d+)/i);
-    if (priceBetweenMatch && priceBetweenMatch[1] && priceBetweenMatch[2]) {
+    queryWithoutPrice = queryWithoutPrice.replace(priceUnderRegex, " ");
+  }
+  const priceBetweenMatch = lowerQuery.match(priceBetweenRegex);
+  if (priceBetweenMatch) {
+    if (maxPrice === null && priceBetweenMatch[1] && priceBetweenMatch[2]) {
       minPrice = Number(priceBetweenMatch[1]);
       maxPrice = Number(priceBetweenMatch[2]);
     }
-  }
-
-  let effectiveSearchText = lowerQuery;
-  if (contextualCategory && !lowerQuery.includes(contextualCategory)) {
-    effectiveSearchText = `${lowerQuery} ${contextualCategory}`;
-  }
-
-  // Match categories & brands
-  let matchedCats = [];
-  let matchedBrands = [];
-  if (isDbReady()) {
-    try {
-      const allCategories = await CategoryModel.find({ status: true }).select("_id name");
-      matchedCats = allCategories.filter(c => effectiveSearchText.includes(c.name.toLowerCase()));
-
-      const allBrands = await BrandModel.find({ status: true }).select("_id name");
-      matchedBrands = allBrands.filter(b => effectiveSearchText.includes(b.name.toLowerCase()));
-    } catch (e) {}
+    queryWithoutPrice = queryWithoutPrice.replace(priceBetweenRegex, " ");
   }
 
   const stopWords = new Set([
     "provide", "me", "list", "of", "all", "the", "category", "categories", "and", "or",
-    "what", "is", "are", "show", "please", "products", "items", "available", "in", "for",
-    "can", "you", "give", "display", "get", "find", "looking", "want", "search", "a", "an",
-    "with", "under", "below", "above", "price", "store", "buy", "best", "some", "any", "which",
-    "open", "add", "to", "cart", "orders", "my", "how", "much", "cheaper", "ones", "better", "recommend"
+    "what", "is", "are", "show", "please", "products", "product", "items", "item", "available",
+    "in", "on", "at", "by", "to", "for", "from", "with", "can", "you", "give", "display",
+    "get", "find", "looking", "want", "search", "a", "an", "under", "below", "above", "less",
+    "than", "within", "between", "price", "store", "buy", "best", "some", "any", "which",
+    "open", "add", "cart", "orders", "order", "my", "how", "much", "cheaper", "cheapest",
+    "ones", "one", "better", "recommend", "rs", "inr", "only", "us", "do", "does", "have",
+    "has", "rated", "rating", "higher", "expensive", "another", "more", "options"
   ]);
 
-  const rawTokens = effectiveSearchText.replace(/[^\w\s]/gi, " ").split(/\s+/);
-  const tokens = rawTokens.filter(t => t.length > 2 && !stopWords.has(t));
+  const getMeaningfulTokens = (text) =>
+    normalizeSearchText(text)
+      .split(/\s+/)
+      .filter((t) => t.length > 1 && !stopWords.has(t) && !/^\d+$/.test(t));
 
-  const filterConditions = {
-    status: true,
-    stock: { $gt: 0 },
-    isDraft: { $ne: true }
-  };
+  let effectiveNormalizedQuery = normalizeSearchText(queryWithoutPrice);
+  let tokens = getMeaningfulTokens(queryWithoutPrice);
 
-  if (matchedCats.length > 0) {
-    filterConditions.category_id = { $in: matchedCats.map(c => c._id) };
+  // Only inherit contextualCategory when the current query has no search terms of its own
+  if (tokens.length === 0 && contextualCategory) {
+    const ctxNorm = normalizeSearchText(contextualCategory);
+    const ctxTokens = getMeaningfulTokens(contextualCategory);
+    if (ctxTokens.length > 0) {
+      effectiveNormalizedQuery = ctxNorm;
+      tokens = ctxTokens;
+    }
   }
-  if (matchedBrands.length > 0) {
-    filterConditions.brand_id = { $in: matchedBrands.map(b => b._id) };
+
+  const isExplicitCategoryQuery = /\b(category|categories)\b/i.test(lowerQuery);
+
+  // Match categories & brands using punctuation/whitespace-normalized comparison
+  let strongMatchedCats = [];
+  let partialMatchedCats = [];
+  let matchedBrands = [];
+  if (isDbReady()) {
+    try {
+      const allCategories = await CategoryModel.find({ status: true }).select("_id name");
+      for (const cat of allCategories) {
+        const normCat = normalizeSearchText(cat.name);
+        if (!normCat) continue;
+        const catTokens = getMeaningfulTokens(cat.name);
+
+        const fullPhraseRegex = new RegExp(`\\b${escapeRegex(normCat)}\\b`, "i");
+        const hasFullPhrase = fullPhraseRegex.test(effectiveNormalizedQuery);
+        const allCatTokensInQuery =
+          catTokens.length > 0 && catTokens.every((ct) => tokens.includes(ct));
+        const allQueryTokensInCat =
+          tokens.length > 0 && catTokens.length > 0 && tokens.every((qt) => catTokens.includes(qt));
+
+        if (hasFullPhrase || allCatTokensInQuery || (isExplicitCategoryQuery && allQueryTokensInCat)) {
+          strongMatchedCats.push(cat);
+        } else if (
+          tokens.some((qt) =>
+            catTokens.some(
+              (ct) => ct === qt || (qt.length > 3 && ct.includes(qt)) || (ct.length > 3 && qt.includes(ct))
+            )
+          )
+        ) {
+          partialMatchedCats.push(cat);
+        }
+      }
+
+      const allBrands = await BrandModel.find({ status: true }).select("_id name");
+      for (const brand of allBrands) {
+        const normBrand = normalizeSearchText(brand.name);
+        if (!normBrand) continue;
+        const brandTokens = getMeaningfulTokens(brand.name);
+        const brandRegex = new RegExp(`\\b${escapeRegex(normBrand)}\\b`, "i");
+        if (
+          brandRegex.test(effectiveNormalizedQuery) ||
+          (brandTokens.length > 0 && brandTokens.every((bt) => tokens.includes(bt)))
+        ) {
+          matchedBrands.push(brand);
+        }
+      }
+    } catch (e) {}
   }
 
   let candidates = [];
   if (isDbReady()) {
     try {
-      candidates = await ProductModel.find(filterConditions)
-        .populate("category_id", "name")
-        .populate("brand_id", "name")
-        .limit(30);
-
-      if (candidates.length === 0 && tokens.length > 0 && matchedCats.length === 0) {
-        const orTokens = tokens.map(t => ({
-          $or: [
-            { name: { $regex: t, $options: "i" } },
-            { seoKeywords: { $regex: t, $options: "i" } },
-            { description: { $regex: t, $options: "i" } }
-          ]
-        }));
-
-        candidates = await ProductModel.find({
+      if (strongMatchedCats.length > 0) {
+        const filterConditions = {
           status: true,
           stock: { $gt: 0 },
           isDraft: { $ne: true },
-          $or: orTokens
+          category_id: { $in: strongMatchedCats.map((c) => c._id) }
+        };
+
+        candidates = await ProductModel.find(filterConditions)
+          .populate("category_id", "name")
+          .populate("brand_id", "name")
+          .limit(50);
+
+        // If brand was also specified within that category, narrow/prioritize matching brands
+        if (matchedBrands.length > 0 && candidates.length > 0) {
+          const brandIdSet = new Set(matchedBrands.map((b) => b._id.toString()));
+          const brandFiltered = candidates.filter(
+            (p) => p.brand_id && brandIdSet.has(p.brand_id._id.toString())
+          );
+          if (brandFiltered.length > 0) {
+            candidates = brandFiltered;
+          }
+        }
+      } else if (tokens.length > 0 || matchedBrands.length > 0) {
+        const orClauses = [];
+        for (const t of tokens) {
+          const rx = escapeRegex(t);
+          orClauses.push(
+            { name: { $regex: rx, $options: "i" } },
+            { seoKeywords: { $regex: rx, $options: "i" } },
+            { description: { $regex: rx, $options: "i" } }
+          );
+        }
+        if (matchedBrands.length > 0) {
+          orClauses.push({ brand_id: { $in: matchedBrands.map((b) => b._id) } });
+        }
+        if (partialMatchedCats.length > 0) {
+          orClauses.push({ category_id: { $in: partialMatchedCats.map((c) => c._id) } });
+        }
+
+        if (orClauses.length > 0) {
+          const rawCandidates = await ProductModel.find({
+            status: true,
+            stock: { $gt: 0 },
+            isDraft: { $ne: true },
+            $or: orClauses
+          })
+            .populate("category_id", "name")
+            .populate("brand_id", "name")
+            .limit(60);
+
+          const brandIdSet = new Set(matchedBrands.map((b) => b._id.toString()));
+          const scored = rawCandidates.map((p) => {
+            const pName = normalizeSearchText(p.name);
+            const pBrand = normalizeSearchText(p.brand_id?.name);
+            const pKeywords = normalizeSearchText(p.seoKeywords);
+            const pDesc = normalizeSearchText(p.description);
+            const pCat = normalizeSearchText(p.category_id?.name);
+
+            let directScore = 0;
+            let catScore = 0;
+
+            if (p.brand_id && brandIdSet.has(p.brand_id._id.toString())) {
+              directScore += 10;
+            }
+
+            for (const t of tokens) {
+              const wordRx = new RegExp(`\\b${escapeRegex(t)}\\b`, "i");
+              if (wordRx.test(pName)) directScore += 12;
+              else if (pName.includes(t)) directScore += 7;
+
+              if (wordRx.test(pBrand)) directScore += 10;
+              else if (pBrand.includes(t)) directScore += 5;
+
+              if (wordRx.test(pKeywords)) directScore += 6;
+              else if (pKeywords.includes(t)) directScore += 3;
+
+              if (t.length > 2 && wordRx.test(pDesc)) directScore += 2;
+
+              if (wordRx.test(pCat)) catScore += 4;
+              else if (t.length > 3 && pCat.includes(t)) catScore += 2;
+            }
+
+            return { product: p, directScore, catScore, totalScore: directScore + catScore };
+          });
+
+          const hasStrongDirectMatch = scored.some((s) => s.directScore >= 6);
+          const filtered = hasStrongDirectMatch
+            ? scored.filter((s) => s.directScore > 0)
+            : scored.filter((s) => s.totalScore > 0);
+
+          filtered.sort((a, b) => b.totalScore - a.totalScore);
+          candidates = filtered.map((s) => s.product);
+        }
+      } else if (maxPrice !== null || minPrice !== null) {
+        // Explicit price-only query (e.g. "products under 200")
+        candidates = await ProductModel.find({
+          status: true,
+          stock: { $gt: 0 },
+          isDraft: { $ne: true }
         })
           .populate("category_id", "name")
           .populate("brand_id", "name")
-          .limit(20);
+          .limit(30);
       }
     } catch (err) {
       console.warn("Product retrieval warning:", err.message);
