@@ -10,6 +10,9 @@ const CartModel = require("../cart/CartModel");
 const RecommendationService = require("../recommendation/RecommendationService");
 const CouponsModel = require("../coupons/CouponsModel");
 const OrderModel = require("../order/OrderModel");
+const CustomerModel = require("../customer/CustomerModel");
+const userModel = require("../user/userModel");
+const { VENDOR_RULES_DOC, executeVendorRagQuery } = require("./vendorRagHelper");
 
 const isDbReady = () => mongoose.connection && mongoose.connection.readyState === 1;
 
@@ -82,7 +85,8 @@ Click "Add to Cart" or "🛒 Add" on any product card or detail page. The item i
     category: "coupons",
     keywords: [
       "coupon", "coupons", "promo code", "discount code", "offers", "deals",
-      "discounts", "how to save", "best deal", "sale", "bargain", "voucher"
+      "discounts", "how to save", "best deal", "sale", "sales", "what's the sale",
+      "current sale", "kya sale", "bargain", "voucher"
     ],
     summary: "Active platform promo codes (WELCOME10, FREESHIP, SAVE50), seasonal deals, and discount application.",
     content: `
@@ -224,6 +228,141 @@ Sell on Aventra:
       { label: "🏪 Register as Vendor", action: "NAVIGATE", target: "/vendor/register", primary: true }
     ]
   },
+  VENDOR_RULES_DOC,
+  {
+    id: "privacy_policy",
+    title: "Aventra Privacy Policy",
+    category: "privacy",
+    keywords: [
+      "privacy policy", "privacy", "personal data", "personal information",
+      "cookies", "data protection", "data retention", "how you use my data",
+      "data privacy", "user data", "tracking"
+    ],
+    summary: "Plain-language summary of what info Aventra collects, why it is used, your rights to edit or delete it, and how it is protected.",
+    content: `
+Last updated: June 21, 2026
+- **What info we collect:** Only the basics needed to serve you — your name, email, phone number, delivery address, and basic device/cookie info to keep you logged in and make the site work smoothly.
+- **How we use it:** To manage your account, deliver your orders, answer support questions, keep your account secure, and share helpful deals (which you can opt out of anytime).
+- **Who we share it with:** Only trusted delivery/service partners needed to complete your order or support request, or when required by law.
+- **How long we keep it:** Usually up to 24 months after you close your account or resolve a support ticket — after that, it is safely deleted or anonymized (unless tax/legal rules require keeping records longer).
+- **Your rights & control:** You can view, update, or request deletion of your personal details anytime from your account settings or by contacting us, and you can manage cookies in your browser.
+- **Children's safety:** Aventra is not intended for anyone under 16 without parent/guardian permission.
+- **Questions:** Email us at nikhil.kumar236@lpu.in or click below to read the full PDF.
+    `.trim(),
+    actions: [
+      { label: "🔒 Read Full Privacy Policy", action: "OPEN_URL", target: "/assets/privacyPolicy/Privacy.pdf", primary: true },
+      { label: "📞 Contact Support", action: "NAVIGATE", target: "/contact", primary: false }
+    ]
+  },
+  {
+    id: "terms_of_use",
+    title: "Aventra Terms of Use",
+    category: "terms",
+    keywords: [
+      "terms of use", "terms and conditions", "terms", "user agreement",
+      "acceptable use", "eligibility", "sales and refunds"
+    ],
+    summary: "Aventra Terms of Use governing eligibility (13+), account security, acceptable use, and service guidelines.",
+    content: `
+Aventra Terms of Use Summary (Effective Date: 07-07-2026):
+- Eligibility: Users must be at least 13 years old (or have parent/guardian permission if under the age of majority).
+- Account Responsibility: Keep login credentials secure and provide accurate account details.
+- Acceptable Use: Fraudulent orders, malware, scraping/bots, and unauthorized access are strictly prohibited.
+- Support Contact: support@aventra.com
+    `.trim(),
+    actions: [
+      { label: "📄 View Terms of Use", action: "OPEN_URL", target: "/assets/Terms of use/Terms of Use.pdf", primary: true },
+      { label: "📞 Contact Support", action: "NAVIGATE", target: "/contact", primary: false }
+    ]
+  },
+  {
+    id: "all_store_policies_overview",
+    title: "All Aventra Store Policies",
+    category: "policies_overview",
+    keywords: [
+      "policies", "policy", "kon konsi policy", "kaun kaun si policy", "kaun si policy",
+      "all policies", "store policies", "rules", "niyam"
+    ],
+    summary: "Complete overview of Aventra's customer policies: Privacy Policy, 7-Day Returns & Refunds, Shipping & Delivery, Terms of Use, and Payment Security.",
+    content: `
+Aventra follows these key customer-friendly policies:
+1. **Privacy Policy:** Collects only essential info (name, email, phone, address, login cookies) to deliver orders and support you; retained up to 24 months after closure/ticket resolution, and you can update or delete your data anytime.
+2. **7-Day Return & Refund Policy:** Non-perishable items can be returned/exchanged within 7 days; damaged or expired fresh/dairy items get instant replacement/refund; refunds take 3–5 business days.
+3. **Shipping & Delivery Policy:** FREE delivery on orders of ₹499+ (flat ₹40 below ₹499), delivered in 2–4 business days (next-day in major metros).
+4. **Terms of Use:** Safe, fair platform usage (13+ age rule, secure accounts, no fraudulent/automated misuse).
+5. **Payment Security Policy:** 256-bit SSL encrypted payments supporting UPI, Cards, Net Banking, and Cash on Delivery (COD).
+    `.trim(),
+    actions: [
+      { label: "🔒 Privacy Policy PDF", action: "OPEN_URL", target: "/assets/privacyPolicy/Privacy.pdf", primary: true },
+      { label: "📄 Terms of Use PDF", action: "OPEN_URL", target: "/assets/Terms of use/Terms of Use.pdf", primary: false }
+    ]
+  },
+  {
+    id: "customer_benefits_aventra",
+    title: "Customer Benefits on Aventra",
+    category: "benefits",
+    keywords: [
+      "benefit", "benefits", "kya kya benefit", "kya benefit", "fayde", "kya fayda",
+      "advantages", "perks", "kya deti", "why shop", "customer benefits"
+    ],
+    summary: "Top benefits Aventra provides to customers: free shipping ₹499+, promo coupons, AI Smart Bargaining, rank rewards, 7-day returns, shared wishlists, and live order tracking.",
+    content: `
+Aventra gives customers these key benefits:
+1. **FREE Shipping (₹499+):** Automatic free doorstep delivery on orders totaling ₹499 or more.
+2. **Instant Promo Coupons & Sales:** Save using codes like **WELCOME10** (10% off ₹299+), **FREESHIP**, **SAVE50** (₹50 off ₹799+), plus vendor offers.
+3. **AI Smart Bargaining:** Negotiate lower prices directly on eligible products before adding to cart.
+4. **Customer Rank & Rewards:** Top shoppers earn rank badges and exclusive reward coupons.
+5. **7-Day Hassle-Free Returns:** Easy doorstep pickup & 3–5 day refunds, plus instant replacement for damaged fresh items.
+6. **Live Order Tracking & Shared Wishlists:** Track orders in real time and collaborate on wishlists with friends.
+7. **Flexible Secure Payments:** Pay via UPI, Debit/Credit Card, Net Banking, or Cash on Delivery (COD).
+    `.trim(),
+    actions: [
+      { label: "🛍️ Explore Products", action: "NAVIGATE", target: "/CardProduct", primary: true },
+      { label: "🛒 Open Cart", action: "NAVIGATE", target: "/cart", primary: false }
+    ]
+  },
+  {
+    id: "about_aventra_organization",
+    title: "About Aventra E-Commerce Organization",
+    category: "organization",
+    keywords: [
+      "aventra", "about aventra", "about company", "about store", "about website",
+      "about you", "who are you", "who runs", "location", "address", "where are you",
+      "headquarters", "office", "working hours", "timing", "what do you sell",
+      "services", "organization", "store info", "company info"
+    ],
+    summary: "Overview of Aventra E-Commerce: store address, working hours, support contacts, categories, and customer/vendor features.",
+    content: `
+Aventra is an online multi-vendor e-commerce marketplace based at 123 Model Town, Jalandhar, Punjab, India.
+- **What we offer:** Daily groceries, fresh fruits & vegetables, dairy, bakery, snacks, cold drinks, atta/rice/dal, personal care, baby care, cleaning essentials, pharma & wellness, home & office supplies, and electronics.
+- **Key Features:** Real-time inventory search, AI Smart Bargaining on eligible products, wishlist sharing with friends, live order tracking, 7-day returns, and FREE shipping on orders ₹499+.
+- **Customer Support:** support@aventra.com (Privacy contact: nikhil.kumar236@lpu.in) | Hours: Monday–Saturday, 9:00 AM – 8:00 PM IST.
+- **Vendor Marketplace:** Businesses can register as sellers at /vendor/register to list products, manage inventory, and handle customer bargains.
+    `.trim(),
+    actions: [
+      { label: "🛍️ Browse Products", action: "NAVIGATE", target: "/CardProduct", primary: true },
+      { label: "📍 Contact Us", action: "NAVIGATE", target: "/contact", primary: false }
+    ]
+  },
+  {
+    id: "smart_bargaining_feature",
+    title: "Aventra AI Smart Bargaining",
+    category: "bargaining",
+    keywords: [
+      "bargain", "bargaining", "negotiate", "negotiation", "lower price", "make offer",
+      "smart bargain", "counter offer"
+    ],
+    summary: "How customers can negotiate prices directly with vendors on eligible Aventra products.",
+    content: `
+Aventra Smart Bargaining lets customers negotiate better prices on eligible vendor products:
+- Open any eligible product detail page and click the **Bargain / Make Offer** option.
+- Enter your proposed offer price; the AI & vendor system responds with an acceptance, counter-offer, or rejection.
+- Once accepted, the negotiated price is automatically applied when you add the item to your cart.
+    `.trim(),
+    actions: [
+      { label: "🛍️ Explore Products", action: "NAVIGATE", target: "/CardProduct", primary: true }
+    ]
+  },
   {
     id: "about_stellar_shopping_assistant",
     title: "Stellar Personal AI Shopping Assistant Capabilities",
@@ -312,6 +451,20 @@ function analyzeQueryIntent(query, conversationHistory = []) {
     }
   }
 
+  // 3.3b Date & Time Awareness (Customer-relevant: current time, day, date & store hours)
+  if (
+    /\b(what'?s\s+the\s+time|what'?s\s+time|what\s+time\s+is\s+it|current\s+time|time\s+now|time\s+kya|kitna\s+time|kitne\s+baje|what'?s\s+day\s+today|what\s+day\s+is\s+today|what\s+day\s+today|which\s+day|today'?s\s+date|what\s+is\s+the\s+date|aaj\s+kaun\s*sa\s+din|aaj\s+kya\s+din|aaj\s+ki\s+date|aaj\s+tareekh)\b/i.test(lower)
+  ) {
+    return { intent: "DATE_TIME_INFO", confidence: 0.95 };
+  }
+
+  // 3.3c Customer Self / Account Info ("What is my name", "Tell me something about me")
+  if (
+    /\b(what\s+is\s+my\s+name|what'?s\s+my\s+name|who\s+am\s+i|tell\s+me\s+(?:something\s+)?about\s+me|about\s+me|my\s+details|my\s+account\s+info|my\s+rank|mera\s+naam|mere\s+baare\s+mein|mere\s+bare\s+me|meri\s+profile|mera\s+rank)\b/i.test(lower)
+  ) {
+    return { intent: "CUSTOMER_SELF_INFO", confidence: 0.95 };
+  }
+
   // 3.3 Cart Insights & Free Shipping queries
   if (
     lower.includes("cart total") ||
@@ -324,7 +477,7 @@ function analyzeQueryIntent(query, conversationHistory = []) {
     return { intent: "CART_INSIGHTS", targetDoc: "cart_and_checkout", confidence: 0.92 };
   }
 
-  // 3.4 Deals & Coupons queries
+  // 3.4 Deals, Sales & Coupons queries
   if (
     lower.includes("coupon") ||
     lower.includes("promo") ||
@@ -332,35 +485,51 @@ function analyzeQueryIntent(query, conversationHistory = []) {
     lower.includes("offers") ||
     lower.includes("deals") ||
     lower.includes("how to save") ||
-    lower.includes("any discount")
+    lower.includes("any discount") ||
+    /\b(sale|sales|discount|discounts)\b/i.test(lower)
   ) {
     return { intent: "DEALS_COUPONS", targetDoc: "coupons_deals_savings", confidence: 0.92 };
   }
 
-  // 3.5 Store Policies / FAQs
+  // 3.5 Store Policies / FAQs (check specific policies before general policy overview)
   const policyKeywords = [
+    "privacy policy", "privacy", "personal data", "data protection", "data retention", "cookies policy",
+    "terms of use", "terms and conditions", "sales and refunds",
     "return policy", "returns", "refund", "refund policy", "replacement",
     "shipping fee", "delivery time", "how long does delivery take", "delivery charges",
     "payment method", "payment options", "cash on delivery", "cod", "accepted payment",
-    "customer support", "contact support", "helpline", "how to buy", "how to checkout"
+    "customer support", "contact support", "helpline", "how to buy", "how to checkout",
+    "kon konsi policy", "kaun kaun si policy", "kaun si policy", "policies", "policy", "niyam"
   ];
 
   for (const kw of policyKeywords) {
     if (lower.includes(kw)) {
-      return { intent: "STORE_POLICY_FAQ", keyword: kw, confidence: 0.9 };
+      const targetDoc =
+        kw === "policy" || kw === "policies" || kw.includes("kon konsi") || kw.includes("kaun") || kw === "niyam"
+          ? "all_store_policies_overview"
+          : undefined;
+      return { intent: "STORE_POLICY_FAQ", keyword: kw, targetDoc, confidence: 0.92 };
     }
   }
 
-  // 3.6 Product Comparison & Verdicts
+  // 3.6 Product Comparison, Best-of-Shown & Verdicts
+  const isReferencingShownProducts =
+    /\b(out\s+of\s+these|from\s+these|among\s+these|of\s+these|out\s+of\s+them|from\s+them|among\s+them|out\s+of\s+those|from\s+those)\b/i.test(lower) ||
+    (/\b(best|top|better|recommend|suggest|pick|choose|compare)\b/i.test(lower) &&
+      /\b(these|them|those|above|reason|reasons|why)\b/i.test(lower));
+
   if (
+    isReferencingShownProducts ||
     lower.includes("which is better") ||
     lower.includes("which one is better") ||
+    lower.includes("which is best") ||
+    lower.includes("which one is best") ||
     lower.includes("compare") ||
     lower.includes("difference between") ||
     lower.includes("which should i buy") ||
     lower.includes("vs")
   ) {
-    return { intent: "PRODUCT_COMPARISON", confidence: 0.88 };
+    return { intent: "PRODUCT_COMPARISON", confidence: 0.9 };
   }
 
   // 3.7 Why recommend / Explainability
@@ -369,9 +538,10 @@ function analyzeQueryIntent(query, conversationHistory = []) {
     lower.includes("why recommend") ||
     lower.includes("why this product") ||
     lower.includes("why is this recommended") ||
-    lower.includes("is this good")
+    lower.includes("is this good") ||
+    /\b(along\s+with\s+reason|with\s+reason|give\s+reason)\b/i.test(lower)
   ) {
-    return { intent: "RECOMMENDATION_EXPLANATION", confidence: 0.85 };
+    return { intent: "RECOMMENDATION_EXPLANATION", confidence: 0.88 };
   }
 
   // 3.8 Follow-up relative query (e.g. "show cheaper ones", "cheapest", "best rated")
@@ -389,9 +559,29 @@ function analyzeQueryIntent(query, conversationHistory = []) {
 
   // 3.9 Conversational Greetings
   if (
-    /^(hi|hello|hey|greetings|namaste|good\s+morning|good\s+afternoon|good\s+evening|good\s+night|who\s+are\s+you|what\s+can\s+you\s+do)[\s!.]*$/i.test(lower)
+    /^(hi|hello|hey|greetings|namaste|good\s+morning|good\s+afternoon|good\s+evening|good\s+night)[\s!.]*$/i.test(lower)
   ) {
     return { intent: "CONVERSATION", confidence: 0.9 };
+  }
+
+  // 3.10 Organization, Customer Benefits & Platform Questions
+  if (
+    /\b(aventra|your\s+company|your\s+organization|your\s+store|this\s+website|this\s+platform|who\s+are\s+you|what\s+can\s+you\s+do|where\s+are\s+you\s+located|store\s+address|office\s+address|working\s+hours|opening\s+hours|what\s+do\s+you\s+sell|what\s+categories|bargain|bargaining|negotiate|benefit|benefits|fayde|fayda|perks|advantages|kya\s+deti)\b/i.test(lower)
+  ) {
+    const targetDoc = /\b(benefit|benefits|fayde|fayda|perks|advantages|kya\s+deti)\b/i.test(lower)
+      ? "customer_benefits_aventra"
+      : undefined;
+    return { intent: "ORGANIZATION_INFO", targetDoc, confidence: 0.92 };
+  }
+
+  // 3.11 Clearly Off-Topic / Non-Organization Queries (coding, math, politics, sports, weather, general trivia)
+  const offTopicPattern =
+    /\b(python|javascript|java|c\+\+|html|css|sql|react\s+code|write\s+code|program|algorithm|weather|forecast|temperature|cricket|football|world\s+cup|ipl|prime\s+minister|president|election|politics|capital\s+of|solar\s+system|photosynthesis|algebra|calculus|solve\s+equation|homework|movie|netflix|song|lyrics|actor|celebrity|horoscope|tell\s+me\s+a\s+joke|poem|essay)\b/i;
+  const hasOrgOrShoppingSignal =
+    /\b(aventra|product|shop|buy|order|cart|price|cost|discount|coupon|sale|deal|delivery|shipping|return|refund|privacy|terms|policy|policies|benefit|vendor|seller|category|brand|stock|store)\b/i.test(lower);
+
+  if (offTopicPattern.test(lower) && !hasOrgOrShoppingSignal) {
+    return { intent: "OFF_TOPIC", confidence: 0.92 };
   }
 
   return { intent: "PRODUCT_SEARCH", confidence: 0.75 };
@@ -563,8 +753,10 @@ async function retrieveVerifiedProducts(query, {
     "get", "find", "looking", "want", "search", "a", "an", "under", "below", "above", "less",
     "than", "within", "between", "price", "store", "buy", "best", "some", "any", "which",
     "open", "add", "cart", "orders", "order", "my", "how", "much", "cheaper", "cheapest",
-    "ones", "one", "better", "recommend", "rs", "inr", "only", "us", "do", "does", "have",
-    "has", "rated", "rating", "higher", "expensive", "another", "more", "options"
+    "ones", "one", "better", "recommend", "suggest", "pick", "choose", "explain", "rs", "inr",
+    "only", "us", "do", "does", "have", "has", "rated", "rating", "higher", "expensive",
+    "another", "more", "options", "out", "these", "those", "them", "among", "along",
+    "reason", "reasons", "why", "above", "shown", "please"
   ]);
 
   const getMeaningfulTokens = (text) =>
@@ -779,11 +971,26 @@ function buildShoppingPrompt({
   cartDetails,
   activeCoupons,
   latestOrder,
-  currentProductObj
+  currentProductObj,
+  storeCategories = [],
+  customerAccount = null,
+  resolvedTimeInfo = null
 }) {
+  const storeCategoriesStr = storeCategories.length > 0
+    ? storeCategories.join(", ")
+    : "Atta,Rice and Dal, Dairy,Bread and Eggs, Bakery and Biscuits, Snacks and Munchies, Cold Drink and juices, Fruits and vegetables, Electronics, Home and office";
+  const timeContextStr = resolvedTimeInfo
+    ? `- Current Day: ${resolvedTimeInfo.day}\n- Current Date: ${resolvedTimeInfo.date}\n- Current Time: ${resolvedTimeInfo.time}\n- Customer Support Status (Mon–Sat, 9 AM–8 PM IST): ${resolvedTimeInfo.isSupportOpen ? "OPEN right now" : "Currently closed (reopens 9:00 AM IST Mon–Sat)"}`
+    : "";
   const userContextStr = `
 Customer Profile:
-- Customer Name: ${customerName || "Valued Shopper"}
+- Customer Name: ${customerAccount?.name || customerName || "Valued Shopper"}
+- Account Status: ${customerAccount ? "Logged-in Verified Customer" : "Guest Shopper (not logged in)"}
+${customerAccount?.email ? `- Email: ${customerAccount.email}` : ""}
+${customerAccount?.address ? `- Saved Delivery Address: ${customerAccount.address}` : ""}
+${customerAccount?.gender ? `- Gender: ${customerAccount.gender}` : ""}
+${customerAccount?.rank ? `- Customer Rank: #${customerAccount.rank}` : ""}
+${customerAccount?.latestRewardCoupon ? `- Personal Reward Coupon: ${customerAccount.latestRewardCoupon}` : ""}
 - Active Cart Summary: ${cartDetails.count} items (Subtotal: ₹${cartDetails.total})
 - Free Shipping Status: ${cartDetails.total >= 499 ? "QUALIFIED for FREE Shipping! 🎉" : `Needs ₹${cartDetails.freeShippingRemaining} more to reach ₹499 free shipping threshold.`}
 ${cartDetails.items.length > 0 ? `- Cart Items: ${cartDetails.items.map(i => `${i.name} (x${i.qty})`).join(", ")}` : ""}
@@ -826,8 +1033,18 @@ ${doc.content}
     : "No verified matching in-stock products found.";
 
   return `
-You are Stellar, the personal AI Shopping Assistant for Aventra E-Commerce.
-Act as an intelligent, helpful, proactive personal shopping concierge.
+You are Stellar, the official AI Assistant for Aventra E-Commerce (123 Model Town, Jalandhar, Punjab, India).
+Act as an intelligent, helpful, friendly shopping and customer-support concierge for Aventra.
+
+STRICT ORGANIZATION-SCOPE RULE (CRITICAL):
+- You MUST ONLY answer questions relevant to a customer using Aventra: Aventra's products, categories, brands, prices, stock, sales/coupons/discounts, customer benefits, shopping cart, orders, shipping, returns, payments, Smart Bargaining, vendor partnership, store policies (Privacy Policy, Terms of Use, Return/Refund Policy, etc.), current day/date/time (and store support hours), and the customer's own profile/account info.
+- If the user asks about anything unrelated to Aventra or customer shopping (such as coding, general trivia, politics, sports, weather, math/homework, entertainment, or external companies), politely refuse in 1–2 short sentences and invite them to ask about Aventra products, orders, sales, or store policies instead. NEVER answer off-topic questions.
+
+=== AVENTRA ORGANIZATION & STORE CATEGORIES ===
+Active Store Categories: ${storeCategoriesStr}
+Support Email: support@aventra.com | Privacy Contact: nikhil.kumar236@lpu.in
+Address: 123 Model Town, Jalandhar, Punjab, India (Mon–Sat, 9:00 AM – 8:00 PM IST)
+${timeContextStr ? `\n=== CURRENT DATE & TIME ===\n${timeContextStr}\n` : ""}
 
 === REAL-TIME STORE GROUND TRUTH (RAG DATA) ===
 ${knowledgeContextStr}
@@ -861,12 +1078,17 @@ CONCIERGE SHOPPING INSTRUCTIONS:
    - If customer asks which product is better or asks for a comparison, provide a crisp, explainable Shopping Verdict comparing value, specs, and rating.
    - ONLY mention products from the verified list above. Never hallucinate fake products or out-of-stock items.
    - If NO products match, politely state: "Sorry sir/Ma'am, We don't have this in our stock right now." and suggest related categories.
-5. ACTIONS & NAVIGATION:
+5. ACTIONS, NAVIGATION, POLICIES, BENEFITS, DATE/TIME & CUSTOMER PROFILE:
    - For actions like "Open add to cart" or "view orders", explain clearly and inform them that interactive buttons are provided below.
-6. TONE & FORMAT:
-   - Warm, concise, professional (under 120 words).
+   - If customer asks about Privacy Policy, Terms, Returns, or asks "which policies do you have" (e.g. "Kon konsi policy hain"), summarize the key points clearly in simple, everyday language.
+   - If customer asks about customer benefits on Aventra, list the real benefits (FREE Shipping ≥ ₹499, active coupons/sales, AI Smart Bargaining, Rank Rewards, 7-Day Returns, Live Order Tracking, Shared Wishlists, Secure Payments/COD).
+   - If customer asks for the current time, day, or date ("What's Time", "What's Day today"), answer accurately using CURRENT DATE & TIME above and mention support availability if helpful.
+   - If customer asks "What is my name" or "Tell me something about me", answer using ONLY the verified facts in CUSTOMER REAL-TIME SHOPPING CONTEXT above (name, account status, email/address/rank/cart/orders/preferences if available; if guest, tell them their chat name and suggest logging in for full profile/order details). Never invent personal details not shown above.
+6. LANGUAGE & FORMAT:
+   - Reply in the same language/style the user uses (clear English for English queries; friendly Hinglish/English if the user asks in Hinglish).
+   - Warm, concise, professional (around 80–150 words).
    - Address the customer respectfully by name.
-   - Use clean text formatting (bolding key terms like **Cart** or **FREE Shipping**).
+   - Use clean text formatting (bolding key terms like **What we collect**, **Your rights**, **Cart**, or **FREE Shipping**).
 `.trim();
 }
 
@@ -880,9 +1102,31 @@ function generateFallbackResponse({
   retrievedProducts,
   cartDetails,
   activeCoupons,
-  latestOrder
+  latestOrder,
+  customerAccount,
+  resolvedTimeInfo
 }) {
-  const salutation = `Hello ${customerName || "Customer"}`;
+  const salutation = `Hello ${customerAccount?.name || customerName || "Customer"}`;
+
+  if (intentInfo.intent === "DATE_TIME_INFO" && resolvedTimeInfo) {
+    return `${salutation}! Today is **${resolvedTimeInfo.day}, ${resolvedTimeInfo.date}**, and the current time is **${resolvedTimeInfo.time}**.\n\nAventra's online store is open 24/7, and our customer support desk is ${resolvedTimeInfo.isSupportOpen ? "**currently open** (Mon–Sat, 9:00 AM – 8:00 PM IST)" : "**currently closed** (open Mon–Sat, 9:00 AM – 8:00 PM IST)"}.`;
+  }
+
+  if (intentInfo.intent === "CUSTOMER_SELF_INFO") {
+    if (!customerAccount) {
+      return `${salutation}! You're currently browsing as a **Guest** (chat name: **${customerName || "Customer"}**). Log in to your Aventra account anytime so I can show your verified profile, rank rewards, saved address, cart, and order history!`;
+    }
+    const details = [
+      `• **Name:** ${customerAccount.name || customerName}`,
+      customerAccount.email ? `• **Email:** ${customerAccount.email}` : null,
+      customerAccount.address ? `• **Address:** ${customerAccount.address}` : null,
+      customerAccount.rank ? `• **Customer Rank:** #${customerAccount.rank}` : null,
+      customerAccount.latestRewardCoupon ? `• **Reward Coupon:** **${customerAccount.latestRewardCoupon}**` : null,
+      `• **Cart:** ${cartDetails.count} item(s) totaling ₹${cartDetails.total.toLocaleString()}`,
+      latestOrder ? `• **Latest Order:** #${latestOrder.autoId || latestOrder._id.toString().slice(-6)} (${latestOrder.orderStatus})` : null
+    ].filter(Boolean);
+    return `${salutation}! Here is what I see in your verified Aventra account:\n\n${details.join("\n")}`;
+  }
 
   if (intentInfo.intent === "CART_INSIGHTS") {
     if (cartDetails.count === 0) {
@@ -914,7 +1158,59 @@ function generateFallbackResponse({
 
   if (intentInfo.intent === "STORE_POLICY_FAQ" && retrievedDocs.length > 0) {
     const doc = retrievedDocs[0];
-    return `${salutation}! Regarding **${doc.title}**:\n\n${doc.content}`;
+    return `${salutation}! Here is a simple summary of our **${doc.title}**:\n\n${doc.content}`;
+  }
+
+  if (intentInfo.intent === "ORGANIZATION_INFO") {
+    if (retrievedDocs.length > 0) {
+      const doc = retrievedDocs[0];
+      return `${salutation}! Here is information about **${doc.title}**:\n\n${doc.content}`;
+    }
+    return `${salutation}! **Aventra** is your online marketplace (based at 123 Model Town, Jalandhar) for groceries, daily essentials, personal care, home & office items, and electronics—with live order tracking, Smart Bargaining, 7-day returns, and free shipping on orders ₹499+.`;
+  }
+
+  if (intentInfo.intent === "OFF_TOPIC") {
+    return `${salutation}! I'm Stellar, **Aventra's AI Assistant**, so I can only answer questions related to Aventra—such as our products, categories, deals, orders, delivery, Smart Bargaining, or store policies. How can I help you with Aventra today?`;
+  }
+
+  if (
+    (intentInfo.intent === "PRODUCT_COMPARISON" || intentInfo.intent === "RECOMMENDATION_EXPLANATION") &&
+    retrievedProducts.length > 0
+  ) {
+    const ranked = [...retrievedProducts].sort((a, b) => {
+      const rDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+      if (rDiff !== 0) return rDiff;
+      const pDiff = (Number(a.price) || 0) - (Number(b.price) || 0);
+      if (pDiff !== 0) return pDiff;
+      return (Number(b.stock) || 0) - (Number(a.stock) || 0);
+    });
+    const best = ranked[0];
+    const bestPrice = Number(best.price) || 0;
+    const bestRating = Number(best.rating) || 0;
+    const prices = ranked.map((p) => Number(p.price) || 0).filter((n) => n > 0);
+    const minPrice = prices.length ? Math.min(...prices) : bestPrice;
+    const maxPrice = prices.length ? Math.max(...prices) : bestPrice;
+
+    const reasons = [];
+    if (bestRating > 0) {
+      reasons.push(`• **Top Rated:** ${bestRating.toFixed(1)}★ customer rating`);
+    }
+    if (prices.length > 1 && bestPrice === minPrice && minPrice < maxPrice) {
+      reasons.push(`• **Best Value:** Priced at ₹${bestPrice} — the most affordable option among the ${ranked.length} items (₹${minPrice}–₹${maxPrice})`);
+    } else {
+      reasons.push(`• **Verified Price:** Competitive at ₹${bestPrice}`);
+    }
+    reasons.push(`• **Ready Stock:** ${best.stock} units available in **${best.category_id?.name || "Store Catalog"}**`);
+    if (ranked.length > 1) {
+      const runnerUp = ranked[1];
+      reasons.push(`• **Alternative:** **${runnerUp.name}** (₹${runnerUp.price}) is also in stock if you want a second choice`);
+    }
+
+    return `${salutation}! Out of these options, my top recommendation is **${best.name}** (₹${bestPrice}):\n\n${reasons.join("\n")}`;
+  }
+
+  if (intentInfo.intent === "PRODUCT_COMPARISON" || intentInfo.intent === "RECOMMENDATION_EXPLANATION") {
+    return `${salutation}! Please search for a product or select a category first, and I'll compare the available items and recommend the best one with clear reasons!`;
   }
 
   if (retrievedProducts.length > 0) {
@@ -931,8 +1227,11 @@ async function executeRagQuery({
   query,
   customerName = "Shopper",
   userId = null,
+  userType = null,
+  userRole = null,
   currentProductId = null,
-  conversationHistory = []
+  conversationHistory = [],
+  clientTimeInfo = null
 }) {
   const trimmedQuery = (query || "").trim();
   if (!trimmedQuery) {
@@ -940,6 +1239,46 @@ async function executeRagQuery({
       success: false,
       message: "Query is required"
     };
+  }
+
+  // Real-Time Clock (shared across Customer & Vendor modes)
+  const now = new Date();
+  const istParts = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "long",
+    hour: "numeric",
+    hour12: false
+  }).formatToParts(now);
+  const istWeekday = istParts.find((p) => p.type === "weekday")?.value || "";
+  const istHour = Number(istParts.find((p) => p.type === "hour")?.value || 0);
+  const isSupportOpen = istWeekday !== "Sunday" && istHour >= 9 && istHour < 20;
+
+  const resolvedTimeInfo = {
+    time: clientTimeInfo?.time || now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }),
+    day: clientTimeInfo?.day || now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" }),
+    date: clientTimeInfo?.date || now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", year: "numeric", month: "long", day: "numeric" }),
+    isSupportOpen
+  };
+
+  // Route Vendor users to the dedicated Vendor Business & Analytics Copilot
+  let isVendorUser = String(userType) === "3" || String(userRole || "").toLowerCase() === "vendor";
+  if (!isVendorUser && !userType && userId && isDbReady()) {
+    try {
+      const uDoc = await userModel.findById(userId).select("usertype");
+      if (uDoc && String(uDoc.usertype) === "3") {
+        isVendorUser = true;
+      }
+    } catch (e) {}
+  }
+
+  if (isVendorUser) {
+    return executeVendorRagQuery({
+      query: trimmedQuery,
+      customerName,
+      userId,
+      resolvedTimeInfo,
+      ai: getAiClient()
+    });
   }
 
   // Step 1: Intent Classification
@@ -968,6 +1307,7 @@ async function executeRagQuery({
 
   // Step 3: Fetch Real-Time User & Store Context
   let userProfile = null;
+  let customerAccount = null;
   let cartDetails = { count: 0, total: 0, items: [], freeShippingRemaining: 499 };
   let latestOrder = null;
   let activeCoupons = [];
@@ -982,10 +1322,25 @@ async function executeRagQuery({
     } catch (e) {}
   }
 
-  // 3b. User Cart & Profile
+  // 3b. User Cart, Account & Profile
   if (userId && isDbReady()) {
     try {
-      userProfile = await UserProfileModel.findOne({ userId });
+      const [profileDoc, customerDoc, userDoc] = await Promise.all([
+        UserProfileModel.findOne({ userId }),
+        CustomerModel.findOne({ userId }).select("name email Contact countryCode Address gender rank latestRewardCoupon"),
+        userModel.findById(userId).select("name email usertype gender")
+      ]);
+      userProfile = profileDoc;
+      if (customerDoc || userDoc) {
+        customerAccount = {
+          name: customerDoc?.name || userDoc?.name || customerName,
+          email: customerDoc?.email || userDoc?.email || "",
+          address: customerDoc?.Address || "",
+          gender: customerDoc?.gender || userDoc?.gender || "",
+          rank: customerDoc?.rank || null,
+          latestRewardCoupon: customerDoc?.latestRewardCoupon || ""
+        };
+      }
     } catch (e) {}
 
     try {
@@ -1009,8 +1364,8 @@ async function executeRagQuery({
       };
     } catch (e) {}
 
-    // 3c. Order lookup if asking about orders
-    if (intentInfo.intent === "ORDER_TRACKING") {
+    // 3c. Order lookup if asking about orders or self profile
+    if (intentInfo.intent === "ORDER_TRACKING" || intentInfo.intent === "CUSTOMER_SELF_INFO") {
       try {
         latestOrder = await OrderModel.findOne({
           $or: [{ addedById: userId }, { customerId: userId }],
@@ -1042,29 +1397,111 @@ async function executeRagQuery({
     ];
   }
 
+  // Step 3e: Active Store Categories for organization grounding
+  let storeCategories = [];
+  if (isDbReady()) {
+    try {
+      const cats = await CategoryModel.find({ status: true }).select("name").limit(30);
+      storeCategories = cats.map((c) => (c.name || "").trim()).filter(Boolean);
+    } catch (e) {}
+  }
+
   // Step 4: Knowledge Base Retrieval
   const retrievedDocs = retrieveStoreKnowledge(trimmedQuery, intentInfo, 2);
 
   // Step 5: Product Inventory Retrieval
   let retrievedProducts = [];
   const isPureActionOrPolicy =
-    (intentInfo.intent === "ACTION_NAVIGATION" || intentInfo.intent === "STORE_POLICY_FAQ") &&
+    (intentInfo.intent === "ACTION_NAVIGATION" ||
+      intentInfo.intent === "STORE_POLICY_FAQ" ||
+      intentInfo.intent === "ORGANIZATION_INFO") &&
     retrievedDocs.length > 0;
 
   const isOrderTrackingOnly = intentInfo.intent === "ORDER_TRACKING";
+  const skipCatalogSearch =
+    intentInfo.intent === "CONVERSATION" ||
+    intentInfo.intent === "OFF_TOPIC" ||
+    intentInfo.intent === "ORGANIZATION_INFO" ||
+    intentInfo.intent === "DATE_TIME_INFO" ||
+    intentInfo.intent === "CUSTOMER_SELF_INFO";
+  const explicitlyReferencesPrevious = /\b(these|them|those|above|shown)\b/i.test(trimmedQuery);
+  const queryHasNoNewProductTerms =
+    normalizeSearchText(trimmedQuery)
+      .split(/\s+/)
+      .filter(
+        (t) =>
+          t.length > 1 &&
+          ![
+            "recommend", "me", "best", "top", "better", "suggest", "pick", "choose",
+            "compare", "which", "one", "is", "are", "the", "of", "for", "with", "along",
+            "reason", "reasons", "why", "good", "should", "buy", "difference", "between",
+            "vs", "cheaper", "cheapest", "higher", "rated", "rating", "more", "expensive",
+            "another", "options", "please", "out", "from", "among", "in", "it", "this"
+          ].includes(t)
+      ).length === 0;
+  const isReferencingHistoryProducts =
+    explicitlyReferencesPrevious ||
+    ((intentInfo.intent === "PRODUCT_COMPARISON" || intentInfo.intent === "RECOMMENDATION_EXPLANATION") &&
+      queryHasNoNewProductTerms);
 
-  if (!isPureActionOrPolicy && !isOrderTrackingOnly && intentInfo.intent !== "CONVERSATION") {
+  if (!isPureActionOrPolicy && !isOrderTrackingOnly && !skipCatalogSearch) {
     try {
-      const isCheaper = trimmedQuery.toLowerCase().includes("cheap") || intentInfo.intent === "PRODUCT_SEARCH_FOLLOWUP";
-      const isBestRated = trimmedQuery.toLowerCase().includes("best") || trimmedQuery.toLowerCase().includes("rating");
+      // If user is asking about previously shown products ("out of these", "best one", "compare them"),
+      // pull the exact product list from conversationHistory first.
+      if (isReferencingHistoryProducts && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
+        let historyProducts = [];
+        for (let i = conversationHistory.length - 1; i >= 0; i--) {
+          const msg = conversationHistory[i];
+          if (msg && Array.isArray(msg.products) && msg.products.length > 0) {
+            historyProducts = msg.products;
+            break;
+          }
+        }
 
-      retrievedProducts = await retrieveVerifiedProducts(trimmedQuery, {
-        currentProductId,
-        contextualCategory: multiTurnContext.contextualCategory,
-        isCheaperRequest: isCheaper,
-        isBestRatedRequest: isBestRated,
-        limit: 6
-      });
+        if (historyProducts.length > 0) {
+          if (isDbReady()) {
+            const ids = historyProducts.map((p) => p._id).filter(Boolean);
+            const freshProducts = await ProductModel.find({
+              _id: { $in: ids },
+              status: true,
+              stock: { $gt: 0 },
+              isDraft: { $ne: true }
+            })
+              .populate("category_id", "name")
+              .populate("brand_id", "name");
+
+            if (freshProducts.length > 0) {
+              retrievedProducts = freshProducts;
+            } else {
+              retrievedProducts = historyProducts.filter((p) => p && p.status !== false && Number(p.stock) > 0);
+            }
+          } else {
+            retrievedProducts = historyProducts.filter((p) => p && p.status !== false && Number(p.stock) > 0);
+          }
+
+          // Rank highest-rated first, then best value (lowest price) & highest stock
+          retrievedProducts.sort((a, b) => {
+            const rDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+            if (rDiff !== 0) return rDiff;
+            const pDiff = (Number(a.price) || 0) - (Number(b.price) || 0);
+            if (pDiff !== 0) return pDiff;
+            return (Number(b.stock) || 0) - (Number(a.stock) || 0);
+          });
+        }
+      }
+
+      if (retrievedProducts.length === 0) {
+        const isCheaper = trimmedQuery.toLowerCase().includes("cheap") || intentInfo.intent === "PRODUCT_SEARCH_FOLLOWUP";
+        const isBestRated = trimmedQuery.toLowerCase().includes("best") || trimmedQuery.toLowerCase().includes("rating");
+
+        retrievedProducts = await retrieveVerifiedProducts(trimmedQuery, {
+          currentProductId,
+          contextualCategory: multiTurnContext.contextualCategory,
+          isCheaperRequest: isCheaper,
+          isBestRatedRequest: isBestRated,
+          limit: 6
+        });
+      }
     } catch (prodErr) {
       console.error("Product retrieval error:", prodErr);
     }
@@ -1201,7 +1638,7 @@ async function executeRagQuery({
     );
   }
 
-  // Step 8: Build Augmented Grounded Prompt & Generate
+  // Step 8: Build Augmented Grounded Prompt & Generate via Gemini API
   const prompt = buildShoppingPrompt({
     query: trimmedQuery,
     customerName,
@@ -1212,21 +1649,33 @@ async function executeRagQuery({
     cartDetails,
     activeCoupons,
     latestOrder,
-    currentProductObj
+    currentProductObj,
+    storeCategories,
+    customerAccount,
+    resolvedTimeInfo
   });
 
   let generatedMessage = "";
   const ai = getAiClient();
 
-  if (ai) {
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: prompt
-      });
-      generatedMessage = response.text ? response.text.trim() : "";
-    } catch (genErr) {
-      console.warn("Gemini generation failed, falling back to deterministic RAG synthesis:", genErr.message);
+  if (ai && !actionTask && intentInfo.intent !== "EXECUTE_ADD_TO_CART" && intentInfo.intent !== "EXECUTE_ORDER") {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: prompt
+        });
+        generatedMessage = response.text ? response.text.trim() : "";
+        if (generatedMessage) break;
+      } catch (genErr) {
+        const isTransient = /503|429|UNAVAILABLE|overloaded|high demand/i.test(genErr.message || "");
+        if (attempt === 1 && isTransient) {
+          await new Promise((r) => setTimeout(r, 600));
+          continue;
+        }
+        console.warn("Gemini generation failed, falling back to deterministic RAG synthesis:", genErr.message);
+        break;
+      }
     }
   }
 
@@ -1246,7 +1695,9 @@ async function executeRagQuery({
       retrievedProducts,
       cartDetails,
       activeCoupons,
-      latestOrder
+      latestOrder,
+      customerAccount,
+      resolvedTimeInfo
     });
   }
 
@@ -1275,6 +1726,10 @@ async function executeRagQuery({
   else if (intentInfo.intent === "DEALS_COUPONS") responseType = "deals_coupons";
   else if (intentInfo.intent === "ORDER_TRACKING") responseType = "order_tracking";
   else if (intentInfo.intent === "STORE_POLICY_FAQ") responseType = "store_policy_faq";
+  else if (intentInfo.intent === "ORGANIZATION_INFO") responseType = "organization_info";
+  else if (intentInfo.intent === "DATE_TIME_INFO") responseType = "date_time_info";
+  else if (intentInfo.intent === "CUSTOMER_SELF_INFO") responseType = "customer_self_info";
+  else if (intentInfo.intent === "OFF_TOPIC") responseType = "off_topic";
   else if (retrievedProducts.length > 0) responseType = "product_recommendation";
   else if (intentInfo.intent === "PRODUCT_COMPARISON") responseType = "product_comparison";
   else responseType = "general_answer";

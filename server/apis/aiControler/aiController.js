@@ -424,7 +424,7 @@ const ragService = require("./ragService");
 
 const contextualShoppingQuery = async (req, res) => {
   try {
-    const { query, customerName, userId, currentProductId, conversationHistory } = req.body;
+    const { query, customerName, userId, userType, userRole, currentProductId, conversationHistory, clientTimeInfo } = req.body;
 
     if (!query || typeof query !== "string" || !query.trim()) {
       return res.status(400).json({
@@ -438,8 +438,11 @@ const contextualShoppingQuery = async (req, res) => {
       query,
       customerName,
       userId,
+      userType,
+      userRole,
       currentProductId,
-      conversationHistory
+      conversationHistory,
+      clientTimeInfo
     });
 
     return res.status(200).json(ragResult);
